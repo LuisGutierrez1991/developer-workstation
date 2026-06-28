@@ -79,6 +79,6 @@ reversión.
 - [x] `01-audit-system.ps1` (auditoría)
 - [ ] `02-optimize-safe.ps1`
 - [ ] `03-defender-exclusions.ps1`
-- [ ] `04-dev-environment-check.ps1`
+- [x] `04-dev-environment-check.ps1` (Developer Doctor)
 - [ ] `05-negocio-control-launcher.ps1`
 - [ ] `06-clean-dev-cache.ps1`

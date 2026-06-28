@@ -53,22 +53,6 @@ Import-Module (Join-Path $Root 'lib/DW.Backup.psm1') -Force
 
 Assert-DWWindows
 
-# Lee la version de una herramienta de forma segura (sin colgarse nunca).
-# Siempre pasa argumentos explicitos para no abrir consolas interactivas.
-function Get-DWToolInfo {
-    param([string]$Exe, [string[]]$VersionArgs = @('--version'))
-    $cmd = Get-Command $Exe -ErrorAction SilentlyContinue
-    if (-not $cmd) {
-        return [PSCustomObject]@{ Name = $Exe; Installed = $false; Version = '-'; Path = '-' }
-    }
-    $ver = '-'
-    try {
-        $out = & $Exe @VersionArgs 2>$null
-        if ($out) { $ver = (($out | Out-String).Trim() -replace "\r?\n", ' ') }
-    } catch { }
-    return [PSCustomObject]@{ Name = $Exe; Installed = $true; Version = $ver; Path = $cmd.Source }
-}
-
 # Mensaje estandar para comandos que aun no se han implementado.
 function Show-DWPending {
     param([string]$Name, [string]$Script)
@@ -185,27 +169,8 @@ function Invoke-DWStatus {
 }
 
 function Invoke-DWDoctor {
-    Write-DWBanner 'dw doctor  (solo lectura)'
-    Write-DWLog "Revisando herramientas de desarrollo..." -Level STEP
-
-    $checks = @(
-        @{ Exe = 'node';   Args = @('--version') },
-        @{ Exe = 'npm';    Args = @('--version') },
-        @{ Exe = 'pnpm';   Args = @('--version') },
-        @{ Exe = 'git';    Args = @('--version') },
-        @{ Exe = 'code';   Args = @('--version') },
-        @{ Exe = 'claude'; Args = @('--version') },
-        @{ Exe = 'docker'; Args = @('--version') }
-    )
-
-    foreach ($c in $checks) {
-        $info = Get-DWToolInfo $c.Exe $c.Args
-        if ($info.Installed) {
-            Write-DWLog ("{0,-8} OK   {1}" -f $info.Name, $info.Version) -Level OK
-        } else {
-            Write-DWLog ("{0,-8} falta (no esta en el PATH)" -f $info.Name) -Level WARN
-        }
-    }
+    # El "Developer Doctor" completo vive en su propio script (solo lectura).
+    & (Get-DWPath 'scripts/environment/04-dev-environment-check.ps1') -Quiet:$Quiet
 }
 
 function Invoke-DWBackupList {

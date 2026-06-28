@@ -56,6 +56,17 @@
     "lowBatteryPct": 20
   },
 
+  "vscode": {
+    "recommendedExtensions": [
+      "dbaeumer.vscode-eslint",
+      "esbenp.prettier-vscode",
+      "prisma.prisma",
+      "ms-azuretools.vscode-docker",
+      "bradlc.vscode-tailwindcss",
+      "eamodio.gitlens"
+    ]
+  },
+
   "safety": {
     "dryRunByDefault": true,
     "requireApplyFlag": true,
