@@ -1,18 +1,18 @@
 ﻿# Maintenance Report - Developer Workstation
 
-**Generado:** 2026-06-28 09:52:22
+**Generado:** 2026-06-28 15:00:47
 **Modo:** PREVIEW (dry-run)   |   **Alcance:** Completo
-**Tiempo de ejecucion:** 2,2s
+**Tiempo de ejecucion:** 1,4s
 
-- **Espacio recuperable estimado:** 1,66 GB
+- **Espacio recuperable estimado:** 103,2 MB
 - **Espacio realmente recuperado:** 0 B (dry-run)
 
 ## Tabla antes / despues
 
 | Categoria | Elemento | Antes | Despues | Recuperado | Accion |
 |-----------|----------|-------|---------|------------|--------|
-| Node | npm cache | 851,2 MB | 851,2 MB | 0 B | limpiar |
-| Temporales | %TEMP% (items > 1 dia) | 848,9 MB | 848,9 MB | 0 B | limpiar |
+| Node | npm cache | 62,8 MB | 62,8 MB | 0 B | limpiar |
+| Temporales | %TEMP% (items > 1 dia) | 40,3 MB | 40,3 MB | 0 B | limpiar |
 | Temporales | Logs antiguos de la plataforma | 0 B | 0 B | 0 B | limpiar |
 | Git | Ramas merged | 0 B | 0 B | 0 B | informar |
 | Git | Worktrees | 0 B | 0 B | 0 B | informar |

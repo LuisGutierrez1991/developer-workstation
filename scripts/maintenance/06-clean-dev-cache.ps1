@@ -97,7 +97,7 @@ function Add-Row {
         Action=$Action; Note=$Note; InEstimate=$InEstimate
     }) | Out-Null
     $msg = "$Item : $(Format-Size $Before)"
-    if ($Action -eq 'limpiar' -and $Apply) { $msg += " -> recuperado $(Format-Size ($Before-$After))" }
+    if ($Action -eq 'limpiar' -and $Apply) { $msg += " -> recuperado $(Format-Size ([math]::Max(0,$Before-$After)))" }
     $lvl = if ($Action -eq 'limpiar') { 'STEP' } else { 'INFO' }
     Write-DWLog $msg -Level $lvl -Quiet:$Quiet
 }
@@ -119,11 +119,21 @@ function Clean-Folder {
     $before = Get-DirSize $Path
     $after  = $before
     if ($Apply -and $before -gt 0) {
-        Record-Cleaned $Path $before
+        # OJO: los comandos nativos (npm/pnpm/yarn) escriben avisos en stderr.
+        # Con EAP='Stop' eso se escala a error fatal y aborta la limpieza, asi
+        # que aqui usamos 'Continue' y medimos antes/despues como verdad real.
+        $prevEAP = $ErrorActionPreference
         try {
+            $ErrorActionPreference = 'Continue'
             if ($CustomApply) { & $CustomApply } else { Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction SilentlyContinue }
-        } catch { Write-DWLog "Error limpiando $Item : $($_.Exception.Message)" -Level WARN -Quiet:$Quiet }
+        } catch {
+            Write-DWLog "Aviso al limpiar $Item : $($_.Exception.Message)" -Level WARN -Quiet:$Quiet
+        } finally {
+            $ErrorActionPreference = $prevEAP
+        }
         $after = Get-DirSize $Path
+        # Manifiesto: registrar lo REALMENTE liberado, no el estimado previo.
+        Record-Cleaned $Path ([math]::Max(0, $before - $after))
     }
     Add-Row $Category $Item $Path $before $after 'limpiar' $Note $InEstimate
 }
@@ -214,13 +224,14 @@ if (-not $Project) {
         }
         $after = $before
         if ($Apply -and $before -gt 0) {
-            Record-Cleaned "$temp (items > 1 dia)" $before
             foreach ($it in $items) {
                 Remove-Item -LiteralPath $it.FullName -Recurse -Force -ErrorAction SilentlyContinue
             }
-            # recalcular lo que quedo de esos items
+            # recalcular lo que quedo de esos items (los en uso quedan)
             $after = 0.0
             foreach ($it in $items) { if (Test-Path $it.FullName) { if ($it.PSIsContainer) { $after += Get-DirSize $it.FullName } else { $after += [double]$it.Length } } }
+            # Manifiesto: lo REALMENTE liberado.
+            Record-Cleaned "$temp (items > 1 dia)" ([math]::Max(0, $before - $after))
         }
         Add-Row 'Temporales' '%TEMP% (items > 1 dia)' $temp $before $after 'limpiar' 'omite archivos en uso/recientes'
     } catch {
@@ -234,9 +245,10 @@ if (-not $Project) {
     $lb = 0.0; foreach ($l in $oldLogs) { $lb += [double]$l.Length }
     $la = $lb
     if ($Apply -and $lb -gt 0) {
-        Record-Cleaned "$logsDir (logs antiguos)" $lb
         foreach ($l in $oldLogs) { Remove-Item -LiteralPath $l.FullName -Force -ErrorAction SilentlyContinue }
         $la = 0.0
+        foreach ($l in $oldLogs) { if (Test-Path $l.FullName) { $la += [double]$l.Length } }
+        Record-Cleaned "$logsDir (logs antiguos)" ([math]::Max(0, $lb - $la))
     }
     Add-Row 'Temporales' 'Logs antiguos de la plataforma' $logsDir $lb $la 'limpiar' 'conserva el log de hoy'
 
