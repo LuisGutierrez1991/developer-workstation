@@ -251,6 +251,11 @@ function Restore-DWPoint {
                         powercfg /setactive $e.oldGuid 2>$null | Out-Null
                     }
                 }
+                'cleaned' {
+                    # Elemento regenerable que se elimino (cache, temporal, build).
+                    # No se restaura: se regenera solo al volver a usar la herramienta.
+                    Write-DWLog "Limpieza no reversible (regenerable): $($e.value)" -Level INFO -Quiet
+                }
             }
             Write-DWLog "Revertido: $desc" -Level OK
         } catch {

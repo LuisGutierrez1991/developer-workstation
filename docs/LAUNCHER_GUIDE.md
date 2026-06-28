@@ -1,15 +1,19 @@
 ﻿# Launcher Guide - Negocio Control
 
-**Generado:** 2026-06-28 07:43:29
-**Repo (config):** C:\Dev\negocio-control
-**Repo existe:** False
+**Generado:** 2026-06-28 08:54:54
+**Repo (config):** C:\Dev\gallinapro
+**Repo existe:** True
 
 > `dw launch` solo ABRE herramientas. No toca Docker, no hace git pull, no arranca servidores.
 
 ## Que hace `dw launch`
 
-Clonar: git clone <URL-del-repo> "C:\Dev\negocio-control"
-Ajustar ruta: editar project.repoPath en config/workstation.config.json
+Git -> rama: master, cambios sin confirmar: 0
+- VS Code : code "C:\Dev\gallinapro"
+- Terminal : wt -d "C:\Dev\gallinapro"
+Sugerido instalar:  pnpm install
+Sugerido frontend:  pnpm dev
+Sugerido backend:   pnpm dev:api
 - Navegador : abrir http://localhost:3000
 
 ## Parametros
@@ -35,5 +39,5 @@ Edita `config/workstation.config.json`:
 
 Si el repo aun no existe, clonalo:
 ```powershell
-git clone <URL-del-repo> "C:\Dev\negocio-control"
+git clone <URL-del-repo> "C:\Dev\gallinapro"
 ```

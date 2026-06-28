@@ -46,6 +46,9 @@ param(
     [switch]$NoTerminal,
     [switch]$NoBrowser,
 
+    # Flag para 'clean'
+    [switch]$Project,
+
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$Rest
 )
@@ -221,7 +224,11 @@ switch ($Command.ToLower()) {
     'defender' {
         & (Get-DWPath 'scripts/security/03-defender-exclusions.ps1') -Apply:$Apply -Quiet:$Quiet
     }
-    'clean'    { Show-DWPending 'clean'    'scripts/maintenance/06-clean-dev-cache.ps1' }
+    'clean'    {
+        # Acepta tanto -Project como la forma --Project (que cae en $Rest).
+        $projFlag = $Project -or ($Rest -contains '--Project') -or ($Rest -contains '--project')
+        & (Get-DWPath 'scripts/maintenance/06-clean-dev-cache.ps1') -Apply:$Apply -Project:$projFlag -Quiet:$Quiet
+    }
     'launch'   {
         & (Get-DWPath 'scripts/launcher/05-negocio-control-launcher.ps1') `
             -ShowOnly:$ShowOnly -NoEditor:$NoEditor -NoTerminal:$NoTerminal -NoBrowser:$NoBrowser -Quiet:$Quiet

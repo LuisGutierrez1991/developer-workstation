@@ -1,12 +1,12 @@
 ﻿# Developer Environment Report
 
-**Generado:** 2026-06-28 07:32:22
+**Generado:** 2026-06-28 08:55:06
 **Proyecto:** Negocio Control
 
-## Developer Score: 96 / 100
+## Developer Score: 99 / 100
 
-- OK: 19
-- WARNING: 2
+- OK: 20
+- WARNING: 1
 - ERROR: 0
 
 > 100% solo lectura. Este reporte no modifica nada del sistema.
@@ -31,8 +31,8 @@
 | 10 | Stack (opcional) | Supabase CLI | OK | 2.108.0 |
 | 11 | Stack (opcional) | Prisma CLI | INFO | no instalado (global) |
 | 12 | Red | Internet y DNS | OK | ping OK + DNS OK |
-| 13 | Proyecto | Repo 'Negocio Control' | WARN | no existe: C:\Dev\negocio-control |
-| 14 | Sistema | Espacio libre | OK | 128.7 GB libres |
+| 13 | Proyecto | Repo 'Negocio Control' | OK | C:\Dev\gallinapro (repo git) |
+| 14 | Sistema | Espacio libre | OK | 128.2 GB libres |
 | 15 | Seguridad/Velocidad | Exclusiones Defender | OK | 8/8 aplicadas |
 | 16a | Optimizacion | Rutas largas Windows | OK | activado (=1) |
 | 16b | Optimizacion | Rutas largas Git | OK | true |
@@ -40,12 +40,10 @@
 
 ## Advertencias
 - **Extensiones recomendadas:** 5/6; faltan: esbenp.prettier-vscode  ->  Instalalas desde VS Code (opcional).
-- **Repo 'Negocio Control':** no existe: C:\Dev\negocio-control  ->  Crea el repo o ajusta project.repoPath en la config.
 
 ## Recomendaciones
 - Extensiones recomendadas: Instalalas desde VS Code (opcional).
 - Prisma CLI: Normal: suele usarse via "npx prisma".
-- Repo 'Negocio Control': Crea el repo o ajusta project.repoPath en la config.
 
 ---
 _Generado por `scripts/environment/04-dev-environment-check.ps1` (solo lectura)._

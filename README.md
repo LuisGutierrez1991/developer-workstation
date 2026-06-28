@@ -81,4 +81,4 @@ reversión.
 - [ ] `03-defender-exclusions.ps1`
 - [x] `04-dev-environment-check.ps1` (Developer Doctor)
 - [x] `05-negocio-control-launcher.ps1`
-- [ ] `06-clean-dev-cache.ps1`
+- [x] `06-clean-dev-cache.ps1` (Maintenance Center)
