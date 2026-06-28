@@ -9,11 +9,17 @@
   "project": {
     "name": "Negocio Control",
     "repoPath": "C:\\Dev\\negocio-control",
+    "repoUrl": "",
     "packageManager": "pnpm",
     "editor": "code",
     "openUrls": [
       "http://localhost:3000"
-    ]
+    ],
+    "suggestedCommands": {
+      "install": "pnpm install",
+      "frontend": "pnpm dev",
+      "backend": "pnpm dev:api"
+    }
   },
 
   "devFolders": [

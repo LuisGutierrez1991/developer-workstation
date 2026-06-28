@@ -40,6 +40,12 @@ param(
     [string]$Id,
     [switch]$Quiet,
 
+    # Flags para 'launch'
+    [switch]$ShowOnly,
+    [switch]$NoEditor,
+    [switch]$NoTerminal,
+    [switch]$NoBrowser,
+
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$Rest
 )
@@ -216,7 +222,10 @@ switch ($Command.ToLower()) {
         & (Get-DWPath 'scripts/security/03-defender-exclusions.ps1') -Apply:$Apply -Quiet:$Quiet
     }
     'clean'    { Show-DWPending 'clean'    'scripts/maintenance/06-clean-dev-cache.ps1' }
-    'launch'   { Show-DWPending 'launch'   'scripts/launcher/05-negocio-control-launcher.ps1' }
+    'launch'   {
+        & (Get-DWPath 'scripts/launcher/05-negocio-control-launcher.ps1') `
+            -ShowOnly:$ShowOnly -NoEditor:$NoEditor -NoTerminal:$NoTerminal -NoBrowser:$NoBrowser -Quiet:$Quiet
+    }
 
     default {
         Write-DWLog "Comando desconocido: '$Command'" -Level ERROR
