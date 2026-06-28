@@ -23,7 +23,11 @@
 Set-StrictMode -Version Latest
 
 # Necesitamos las rutas/log del modulo comun.
-Import-Module (Join-Path $PSScriptRoot 'DW.Common.psm1') -Force
+# OJO: sin -Force a proposito. Con -Force, este import anidado expulsaria
+# las funciones de DW.Common del ambito de quien nos importo (ej. dw.ps1).
+if (-not (Get-Command 'Write-DWLog' -ErrorAction SilentlyContinue)) {
+    Import-Module (Join-Path $PSScriptRoot 'DW.Common.psm1')
+}
 
 # Carpeta donde viven todos los puntos de respaldo.
 function Get-DWBackupRoot {
