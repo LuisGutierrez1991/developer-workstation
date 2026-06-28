@@ -1,6 +1,6 @@
 ﻿# Developer Environment Report
 
-**Generado:** 2026-06-28 08:55:06
+**Generado:** 2026-06-28 15:09:27
 **Proyecto:** Negocio Control
 
 ## Developer Score: 99 / 100
@@ -32,7 +32,7 @@
 | 11 | Stack (opcional) | Prisma CLI | INFO | no instalado (global) |
 | 12 | Red | Internet y DNS | OK | ping OK + DNS OK |
 | 13 | Proyecto | Repo 'Negocio Control' | OK | C:\Dev\gallinapro (repo git) |
-| 14 | Sistema | Espacio libre | OK | 128.2 GB libres |
+| 14 | Sistema | Espacio libre | OK | 128.9 GB libres |
 | 15 | Seguridad/Velocidad | Exclusiones Defender | OK | 8/8 aplicadas |
 | 16a | Optimizacion | Rutas largas Windows | OK | activado (=1) |
 | 16b | Optimizacion | Rutas largas Git | OK | true |
