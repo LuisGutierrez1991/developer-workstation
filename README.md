@@ -1,12 +1,48 @@
 # Developer Workstation `v1.0`
 
-Plataforma personal para **mantener, diagnosticar, automatizar y lanzar** mi
-entorno de desarrollo en Windows (Dell Latitude 5430), enfocada en el proyecto
-**Negocio Control**.
+> Herramienta de PowerShell para **mantener, diagnosticar, automatizar y lanzar**
+> estaciones de desarrollo en **Windows**, de forma segura y reversible.
 
-No es solo un conjunto de scripts: es una pequeña plataforma con un punto de
-entrada único (`dw`), configuración central, librería compartida, y un modelo
-de seguridad estricto.
+No es solo un conjunto de scripts: es una plataforma con un **punto de entrada
+único** (`dw`), configuración central, librería compartida y un **modelo de
+seguridad estricto** (dry-run por defecto, respaldo y reversión).
+
+Sirve para cualquier desarrollador en Windows; el repositorio incluye ejemplos
+de configuración para distintos stacks (ver [`config/examples`](config/examples)).
+
+![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-blue)
+![Plataforma](https://img.shields.io/badge/OS-Windows%2010%2F11-0078D6)
+![Licencia](https://img.shields.io/badge/license-MIT-green)
+![Versión](https://img.shields.io/badge/version-1.0-brightgreen)
+
+---
+
+## Requisitos
+
+- **Windows 10 u 11**
+- **Windows PowerShell 5.1** o **PowerShell 7+**
+- **Git**
+
+## Instalación
+
+```powershell
+# 1. Clona el repositorio (en la carpeta que prefieras)
+git clone https://github.com/LuisGutierrez1991/developer-workstation.git
+cd developer-workstation
+
+# 2. Crea tu configuración a partir de un ejemplo
+copy config\examples\minimal.config.json config\workstation.config.json
+#   (o usa config\workstation.config.example.json)
+
+# 3. Ajusta tus rutas (repo, URLs) y verifica el entorno
+notepad config\workstation.config.json
+powershell -ExecutionPolicy Bypass -File .\dw.ps1 doctor
+```
+
+> **Tip:** para escribir solo `.\dw.ps1 <comando>` en cada sesión, puedes
+> permitir scripts para tu usuario con
+> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (opcional; el método con
+> `-ExecutionPolicy Bypass -File` no cambia nada permanente).
 
 ---
 
@@ -91,3 +127,17 @@ reversión. Historial en [`CHANGELOG.md`](CHANGELOG.md).
 - [x] `04-dev-environment-check.ps1` (Developer Doctor)
 - [x] `05-negocio-control-launcher.ps1` (launcher)
 - [x] `06-clean-dev-cache.ps1` (Maintenance Center)
+
+---
+
+## Proyecto
+
+- 📜 Licencia: [MIT](LICENSE)
+- 🤝 Contribuir: [CONTRIBUTING.md](CONTRIBUTING.md)
+- 💬 Código de conducta: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- 🗺️ Roadmap: [ROADMAP.md](ROADMAP.md) — v1.1, v1.2, v2.0
+- 📝 Cambios: [CHANGELOG.md](CHANGELOG.md) · [RELEASE_NOTES.md](RELEASE_NOTES.md)
+- ⚙️ Ejemplos de configuración: [config/examples](config/examples)
+
+> Hecho para administrar **todas** mis estaciones de desarrollo desde una sola
+> herramienta. Aportes bienvenidos siempre que respeten el modelo de seguridad.

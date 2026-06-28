@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "platform": "Developer Workstation",
+    "configVersion": 1
+  },
+  "project": {
+    "name": "Mi App Full-Stack",
+    "repoPath": "C:\\Dev\\mi-app",
+    "repoUrl": "https://github.com/usuario/mi-app.git",
+    "packageManager": "pnpm",
+    "editor": "code",
+    "openUrls": [
+      "http://localhost:3000",
+      "http://localhost:3000/api/health"
+    ],
+    "suggestedCommands": {
+      "install": "pnpm install",
+      "frontend": "pnpm dev",
+      "backend": "pnpm dev:api"
+    }
+  },
+  "devFolders": [
+    "C:\\Dev"
+  ],
+  "defenderExclusions": {
+    "paths": [
+      "C:\\Dev",
+      "%LOCALAPPDATA%\\pnpm",
+      "%LOCALAPPDATA%\\npm-cache"
+    ],
+    "buildFolders": [
+      "node_modules",
+      ".next",
+      "dist",
+      "coverage"
+    ],
+    "processes": [
+      "git.exe",
+      "node.exe",
+      "npm.exe",
+      "pnpm.exe",
+      "Code.exe"
+    ]
+  },
+  "caches": {
+    "npm": true,
+    "pnpm": true,
+    "dockerBuild": false,
+    "windowsTemp": true
+  },
+  "thresholds": {
+    "minFreeDiskGB": 25,
+    "lowBatteryPct": 20
+  },
+  "vscode": {
+    "recommendedExtensions": [
+      "dbaeumer.vscode-eslint",
+      "esbenp.prettier-vscode",
+      "prisma.prisma",
+      "ms-azuretools.vscode-docker",
+      "bradlc.vscode-tailwindcss",
+      "eamodio.gitlens"
+    ]
+  },
+  "safety": {
+    "dryRunByDefault": true,
+    "requireApplyFlag": true,
+    "backupBeforeChange": true
+  }
+}

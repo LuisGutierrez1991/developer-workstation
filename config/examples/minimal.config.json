@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "platform": "Developer Workstation",
+    "configVersion": 1
+  },
+  "project": {
+    "name": "Mi Proyecto",
+    "repoPath": "C:\\Dev\\mi-proyecto",
+    "repoUrl": "",
+    "packageManager": "npm",
+    "editor": "code",
+    "openUrls": []
+  },
+  "devFolders": [
+    "C:\\Dev"
+  ],
+  "defenderExclusions": {
+    "paths": [
+      "C:\\Dev"
+    ],
+    "buildFolders": [
+      "node_modules",
+      "dist"
+    ],
+    "processes": [
+      "node.exe",
+      "git.exe",
+      "Code.exe"
+    ]
+  },
+  "caches": {
+    "npm": true,
+    "pnpm": false,
+    "dockerBuild": false,
+    "windowsTemp": true
+  },
+  "thresholds": {
+    "minFreeDiskGB": 20,
+    "lowBatteryPct": 20
+  },
+  "vscode": {
+    "recommendedExtensions": [
+      "dbaeumer.vscode-eslint",
+      "esbenp.prettier-vscode"
+    ]
+  },
+  "safety": {
+    "dryRunByDefault": true,
+    "requireApplyFlag": true,
+    "backupBeforeChange": true
+  }
+}
