@@ -227,6 +227,20 @@ function Restore-DWPoint {
                 'defenderSnapshot' {
                     # Entrada informativa (listado previo). No requiere accion.
                 }
+                'gitconfig' {
+                    # Devuelve una clave de git config --global a su valor previo.
+                    if ($e.existed) {
+                        git config --global $e.key $e.oldValue 2>$null
+                    } else {
+                        git config --global --unset $e.key 2>$null
+                    }
+                }
+                'powerplan' {
+                    # Reactiva el plan de energia que estaba activo antes.
+                    if ($e.oldGuid) {
+                        powercfg /setactive $e.oldGuid 2>$null | Out-Null
+                    }
+                }
             }
             Write-DWLog "Revertido: $desc" -Level OK
         } catch {

@@ -244,7 +244,9 @@ switch ($Command.ToLower()) {
     'backup'   { Invoke-DWBackupList }
     'restore'  { Invoke-DWRestore }
 
-    'optimize' { Show-DWPending 'optimize' 'scripts/optimize/02-optimize-safe.ps1' }
+    'optimize' {
+        & (Get-DWPath 'scripts/optimize/02-optimize-safe.ps1') -Apply:$Apply -Quiet:$Quiet
+    }
     'defender' {
         & (Get-DWPath 'scripts/security/03-defender-exclusions.ps1') -Apply:$Apply -Quiet:$Quiet
     }
