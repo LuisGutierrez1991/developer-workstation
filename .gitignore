@@ -1,0 +1,23 @@
+# === Developer Workstation - .gitignore ===
+
+# Bitacoras de ejecucion (se regeneran)
+logs/
+!logs/.gitkeep
+
+# Puntos de respaldo (estado local de la maquina, no se versiona)
+backups/
+!backups/.gitkeep
+
+# Reportes generados (salida, no fuente)
+docs/AUDIT_REPORT.md
+
+# Configuracion real con rutas personales (se versiona solo la .example)
+config/workstation.config.json
+
+# Temporales del sistema / editores
+*.tmp
+*.log
+.vs/
+.vscode/*.local
+Thumbs.db
+desktop.ini

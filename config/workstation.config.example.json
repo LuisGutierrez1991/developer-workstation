@@ -1,0 +1,59 @@
+{
+  "$schema": "./workstation.config.schema (informativo)",
+  "meta": {
+    "platform": "Developer Workstation",
+    "configVersion": 1,
+    "note": "Copia este archivo como workstation.config.json y ajusta tus rutas. Las variables tipo %USERPROFILE% se expanden automaticamente."
+  },
+
+  "project": {
+    "name": "Negocio Control",
+    "repoPath": "C:\\Dev\\negocio-control",
+    "packageManager": "pnpm",
+    "editor": "code",
+    "openUrls": [
+      "http://localhost:3000"
+    ]
+  },
+
+  "devFolders": [
+    "C:\\Dev"
+  ],
+
+  "defenderExclusions": {
+    "_comment": "Solo se USAN cuando ejecutes el script 03 con -Apply. Aqui solo se declaran.",
+    "paths": [
+      "C:\\Dev",
+      "%USERPROFILE%\\.docker",
+      "%USERPROFILE%\\AppData\\Local\\pnpm",
+      "%USERPROFILE%\\AppData\\Roaming\\npm"
+    ],
+    "processes": [
+      "node.exe",
+      "pnpm.exe",
+      "npm.exe",
+      "git.exe",
+      "Code.exe",
+      "docker.exe"
+    ]
+  },
+
+  "caches": {
+    "_comment": "Lo que el script 06 (clean) considerara limpiable. Aqui solo se declara.",
+    "npm": true,
+    "pnpm": true,
+    "dockerBuild": false,
+    "windowsTemp": true
+  },
+
+  "thresholds": {
+    "minFreeDiskGB": 25,
+    "lowBatteryPct": 20
+  },
+
+  "safety": {
+    "dryRunByDefault": true,
+    "requireApplyFlag": true,
+    "backupBeforeChange": true
+  }
+}
