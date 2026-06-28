@@ -194,7 +194,17 @@ function Restore-DWPoint {
 
     $data = Get-Content $manifest -Raw | ConvertFrom-Json
     foreach ($e in @($data.entries)) {
-        $desc = "Revertir $($e.kind): $($e.path)"
+        # Cada tipo de entrada guarda su "objetivo" en una propiedad distinta
+        # (path / key / value / oldGuid). Lo leemos de forma segura para no
+        # romper con Set-StrictMode cuando la propiedad no existe.
+        $props = $e.PSObject.Properties
+        $target =
+            if     ($props['path'])    { $e.path }
+            elseif ($props['key'])     { $e.key }
+            elseif ($props['value'])   { $e.value }
+            elseif ($props['oldGuid']) { $e.oldGuid }
+            else                       { '(snapshot)' }
+        $desc = "Revertir $($e.kind): $target"
         if (-not $Apply) {
             Write-DWLog "(simulado) $desc" -Level DRY
             continue

@@ -1,7 +1,7 @@
 ﻿# Plan de Optimizacion - Developer Workstation
 
-**Generado:** 2026-06-28 07:13:11
-**Modo de esta ejecucion:** PREVIEW (dry-run)
+**Generado:** 2026-06-28 07:16:46
+**Modo de esta ejecucion:** APLICADO (-Apply)
 
 > Generado por `scripts/optimize/02-optimize-safe.ps1`. Dry-run por defecto; aplica solo con `-Apply`.
 
@@ -30,11 +30,10 @@
 - **5. Docker en inicio:** Se podria poner bajo demanda mas adelante (paso aparte).
 - **6. BitLocker:** Este script NUNCA activa BitLocker.
 
-## Como aplicar
+## Como revertir esta ejecucion
 
 ```powershell
-# Requiere PowerShell como Administrador
-powershell -ExecutionPolicy Bypass -File .\dw.ps1 optimize -Apply
+powershell -ExecutionPolicy Bypass -File .\dw.ps1 restore -Id 20260628-071645-optimize-safe -Apply
 ```
 
 ## Lo que este script NUNCA hace
