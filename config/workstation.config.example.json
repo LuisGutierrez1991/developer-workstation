@@ -24,17 +24,22 @@
     "_comment": "Solo se USAN cuando ejecutes el script 03 con -Apply. Aqui solo se declaran.",
     "paths": [
       "C:\\Dev",
-      "%USERPROFILE%\\.docker",
-      "%USERPROFILE%\\AppData\\Local\\pnpm",
-      "%USERPROFILE%\\AppData\\Roaming\\npm"
+      "%LOCALAPPDATA%\\pnpm",
+      "%LOCALAPPDATA%\\npm-cache"
+    ],
+    "buildFolders": [
+      "node_modules",
+      ".next",
+      "dist",
+      "build",
+      "coverage"
     ],
     "processes": [
-      "node.exe",
-      "pnpm.exe",
-      "npm.exe",
       "git.exe",
-      "Code.exe",
-      "docker.exe"
+      "node.exe",
+      "npm.exe",
+      "pnpm.exe",
+      "Code.exe"
     ]
   },
 

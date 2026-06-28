@@ -245,7 +245,9 @@ switch ($Command.ToLower()) {
     'restore'  { Invoke-DWRestore }
 
     'optimize' { Show-DWPending 'optimize' 'scripts/optimize/02-optimize-safe.ps1' }
-    'defender' { Show-DWPending 'defender' 'scripts/security/03-defender-exclusions.ps1' }
+    'defender' {
+        & (Get-DWPath 'scripts/security/03-defender-exclusions.ps1') -Apply:$Apply -Quiet:$Quiet
+    }
     'clean'    { Show-DWPending 'clean'    'scripts/maintenance/06-clean-dev-cache.ps1' }
     'launch'   { Show-DWPending 'launch'   'scripts/launcher/05-negocio-control-launcher.ps1' }
 

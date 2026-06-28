@@ -213,6 +213,20 @@ function Restore-DWPoint {
                         Copy-Item -Path (Join-Path $point.Path $e.backupAs) -Destination $e.path -Force
                     }
                 }
+                'defenderPath' {
+                    # Solo quitamos lo que NOSOTROS agregamos (no existia antes).
+                    if (-not $e.preexisted) {
+                        Remove-MpPreference -ExclusionPath $e.value -ErrorAction SilentlyContinue
+                    }
+                }
+                'defenderProcess' {
+                    if (-not $e.preexisted) {
+                        Remove-MpPreference -ExclusionProcess $e.value -ErrorAction SilentlyContinue
+                    }
+                }
+                'defenderSnapshot' {
+                    # Entrada informativa (listado previo). No requiere accion.
+                }
             }
             Write-DWLog "Revertido: $desc" -Level OK
         } catch {
