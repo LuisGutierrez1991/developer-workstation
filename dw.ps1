@@ -13,14 +13,18 @@
    backup      Lista los puntos de respaldo guardados
 
  Comandos que CAMBIAN el sistema (preview por defecto, requieren -Apply):
-   optimize    Optimizaciones seguras            [pendiente: script 02]
-   defender    Exclusiones de Microsoft Defender [pendiente: script 03]
-   clean       Limpieza de caches de desarrollo  [pendiente: script 06]
-   launch      Abre el entorno de Negocio Control[pendiente: script 05]
+   optimize    Optimizaciones seguras (rutas largas, plan de energia)
+   defender    Exclusiones de Microsoft Defender para velocidad de dev
+   clean       Maintenance Center: limpia caches/temporales regenerables
    restore     Revierte un punto de respaldo
+
+ Comando que ABRE herramientas:
+   launch      Abre el entorno del proyecto (editor + terminal + URLs)
 
  Opciones:
    -Apply      Aplica los cambios de verdad (sin esto, solo se simula)
+   -Project    (clean) limpia solo .next/dist/coverage del repo
+   -ShowOnly   (launch) muestra el plan sin abrir nada
    -Id <id>    Identificador del punto de respaldo (para restore)
    -Quiet      Menos mensajes en pantalla
 
@@ -83,24 +87,33 @@ Uso:  .\dw.ps1 <comando> [opciones]
 
   SOLO LECTURA (seguros):
     help        Muestra esta ayuda
-    audit       Genera docs/AUDIT_REPORT.md
-    status      Resumen rapido del equipo
-    doctor      Diagnostico del entorno de desarrollo
-    backup      Lista puntos de respaldo
+    audit       Auditoria del sistema -> docs/AUDIT_REPORT.md
+    doctor      Developer Doctor: 17 chequeos + Developer Score
+    status      Resumen rapido: disco, bateria, Docker, repo
+    backup      Lista los puntos de respaldo
 
   CAMBIAN EL SISTEMA (preview por defecto; usa -Apply para aplicar):
-    optimize    Optimizaciones seguras             [pendiente]
-    defender    Exclusiones de Defender            [pendiente]
-    clean       Limpieza de cachas de desarrollo   [pendiente]
-    launch      Abre el entorno Negocio Control    [pendiente]
+    optimize    Optimizaciones seguras (rutas largas, plan de energia)
+    defender    Exclusiones de Microsoft Defender para velocidad de dev
+    clean       Maintenance Center: limpia caches/temporales regenerables
     restore     Revierte un punto de respaldo
 
-  Opciones:  -Apply   -Id <id>   -Quiet
+  ABRE HERRAMIENTAS:
+    launch      Abre el entorno del proyecto (editor + terminal + URLs)
+
+  Opciones por comando:
+    -Apply              Aplica los cambios (sin esto, solo se simula)
+    -Project            (clean) limpia solo .next/dist/coverage del repo
+    -ShowOnly           (launch) muestra el plan sin abrir nada
+    -NoEditor -NoTerminal -NoBrowser   (launch) omite esa parte
+    -Id <id>            (restore) punto de respaldo a revertir
+    -Quiet              Menos salida en pantalla
 
 Ejemplos:
-    .\dw.ps1 audit
-    .\dw.ps1 status
     .\dw.ps1 doctor
+    .\dw.ps1 optimize           # previsualiza
+    .\dw.ps1 optimize -Apply    # aplica (requiere Administrador)
+    .\dw.ps1 clean -Project     # solo build outputs del proyecto
 "@ -ForegroundColor Gray
 }
 
@@ -237,5 +250,6 @@ switch ($Command.ToLower()) {
     default {
         Write-DWLog "Comando desconocido: '$Command'" -Level ERROR
         Invoke-DWHelp
+        exit 2
     }
 }

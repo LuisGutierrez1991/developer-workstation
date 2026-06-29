@@ -111,34 +111,6 @@ function Backup-DWRegistryValue {
 }
 
 # ---------------------------------------------------------------------
-# Respaldar un ARCHIVO antes de cambiarlo/borrarlo
-# ---------------------------------------------------------------------
-function Backup-DWFile {
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]$Session,
-        [Parameter(Mandatory)][string]$FilePath
-    )
-
-    $existed = Test-Path $FilePath
-    $copyName = $null
-    if ($existed) {
-        $copyName = ([IO.Path]::GetFileName($FilePath)) + '.' + ([guid]::NewGuid().ToString('N').Substring(0,8)) + '.bak'
-        Copy-Item -Path $FilePath -Destination (Join-Path $Session.Path $copyName) -Force
-    }
-
-    $entry = [PSCustomObject]@{
-        kind     = 'file'
-        path     = $FilePath
-        existed  = $existed
-        backupAs = $copyName
-    }
-    $Session.Entries.Add($entry)
-    Write-DWLog "Respaldado (archivo): $FilePath (existia=$existed)" -Level INFO -Quiet
-    return $entry
-}
-
-# ---------------------------------------------------------------------
 # Listar los puntos de respaldo disponibles
 # ---------------------------------------------------------------------
 function Get-DWRestorePoints {
@@ -267,5 +239,5 @@ function Restore-DWPoint {
 
 Export-ModuleMember -Function `
     Get-DWBackupRoot, New-DWBackupSession, Save-DWBackupManifest, `
-    Backup-DWRegistryValue, Backup-DWFile, `
+    Backup-DWRegistryValue, `
     Get-DWRestorePoints, Restore-DWPoint

@@ -4,6 +4,45 @@ Formato basado en cambios legibles por humanos. Fechas en `YYYY-MM-DD`.
 
 ---
 
+## [v1.1] — 2026-06-29
+
+Versión de **calidad y estabilidad**. Sin funciones nuevas: resuelve todos los
+hallazgos de la UAT de v1.0.
+
+### Correcciones
+- **BUG-001 — `optimize -Apply` no era idempotente (plan de energía).** Comparaba
+  el GUID activo contra el GUID canónico de High Performance; como el plan se
+  aplica por duplicación (GUID distinto), cada corrida re-duplicaba el plan y
+  creaba un respaldo inútil. Ahora la idempotencia se decide por **nombre** del
+  plan (`Get-DWIsHighPerf`) y se **reutiliza** el plan existente en vez de
+  duplicar. Verificado: dos `-Apply` seguidos → 0 cambios, 0 backups nuevos, 1
+  solo plan "Alto rendimiento".
+- **Ruta del reporte de `audit`**: al estar en `scripts/audit/`, el cálculo
+  manual de ruta apuntaba a `scripts/docs/`. Ahora usa `Get-DWPath` → siempre
+  `docs/AUDIT_REPORT.md`.
+- **Comando desconocido** ahora devuelve **código de salida 2** (antes 0).
+
+### Mejoras de UX / documentación
+- `dw help` actualizado: ya no dice "[pendiente]", documenta `-Apply`,
+  `-Project`, `-ShowOnly`, `-Id`, `-Quiet`; corregido el typo "cachas".
+- `docs/ARCHITECTURE.md` actualizado (scripts 02–06 ya no figuran como
+  pendientes).
+
+### Refactor (deuda técnica)
+- Eliminado **código muerto**: `Invoke-DWChange` (DW.Common) y `Backup-DWFile`
+  (DW.Backup).
+- Eliminado **import sin uso** de `DW.Backup` en `04-dev-environment-check.ps1`.
+- **Reducida duplicación**: nuevo helper compartido `Get-DWToolInfo` en
+  DW.Common, usado por `audit` y `doctor` (antes `Get-ToolVersion`/`Get-Tool`).
+- **`01-audit-system.ps1` ahora usa la librería común** (logging a `logs/`,
+  rutas con `Get-DWPath`, lectura de herramientas con `Get-DWToolInfo`).
+
+### Pruebas
+- Nueva suite **Pester** en `tests/DW.Tests.ps1`, incluida una **prueba de
+  regresión de BUG-001** (idempotencia del plan de energía).
+
+---
+
 ## [v1.0] — 2026-06-28
 
 Primera versión estable. Plataforma completa para mantener, diagnosticar,

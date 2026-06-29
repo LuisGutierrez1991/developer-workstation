@@ -103,22 +103,32 @@ if ($gitLPCur -eq 'true') {
 # =====================================================================
 Write-DWBanner '3. Plan de energia para mejor rendimiento (enchufado)'
 $HIGHPERF = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
-$activeRaw  = (powercfg /getactivescheme) 2>$null | Out-String
-$activeGuid = ([regex]::Match($activeRaw, '([0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})')).Value
-$activeName = ([regex]::Match($activeRaw, '\(([^)]+)\)')).Groups[1].Value
-$listRaw    = (powercfg /list) 2>$null | Out-String
-$highPerfExists = $listRaw -match [regex]::Escape($HIGHPERF)
 
-if ($activeGuid -and ($activeGuid -ieq $HIGHPERF)) {
-    Write-DWLog "Ya estas en 'Alto rendimiento'. Nada que hacer." -Level OK -Quiet:$Quiet
-    Add-Result '3' 'Plan de energia' 'cambio' "Activo: $activeName" 'Ninguna' 'Si' 'Ya estaba en Alto rendimiento.'
+# Deteccion robusta via CIM (no parsea texto localizado de powercfg).
+function Get-PlanGuid { param([string]$InstanceId) ([regex]::Match($InstanceId, '([0-9a-fA-F-]{36})')).Value }
+$plans = @()
+try { $plans = @(Get-CimInstance -Namespace 'root\cimv2\power' -ClassName Win32_PowerPlan -ErrorAction Stop) } catch { }
+
+$activePlan = $plans | Where-Object { $_.IsActive } | Select-Object -First 1
+$activeName = if ($activePlan) { $activePlan.ElementName } else { '' }
+$activeGuid = if ($activePlan) { Get-PlanGuid $activePlan.InstanceID } else { '' }
+
+# Busca un plan de alto rendimiento YA existente para REUTILIZAR
+# (el canonico por GUID, o cualquiera cuyo nombre sea de alto rendimiento).
+$existingHP = $plans | Where-Object { ((Get-PlanGuid $_.InstanceID) -ieq $HIGHPERF) -or (Get-DWIsHighPerf $_.ElementName) } | Select-Object -First 1
+$reuseGuid  = if ($existingHP) { Get-PlanGuid $existingHP.InstanceID } else { $null }
+
+# IDEMPOTENCIA (fix BUG-001): se decide por NOMBRE del plan activo, no por GUID.
+if (Get-DWIsHighPerf $activeName) {
+    Write-DWLog "Ya estas en un plan de alto rendimiento ('$activeName'). Nada que hacer." -Level OK -Quiet:$Quiet
+    Add-Result '3' 'Plan de energia' 'cambio' "Activo: $activeName" 'Ninguna' 'Si' 'Ya estaba en alto rendimiento (idempotente).'
 } else {
-    $existsTxt = if ($highPerfExists) { 'ya existe en el sistema' } else { 'se crearia (duplicando el plan)' }
-    Write-DWLog "Plan activo: '$activeName' ($activeGuid)" -Level INFO -Quiet:$Quiet
-    Write-DWLog "Se propondria activar 'Alto rendimiento' ($existsTxt)." -Level DRY -Quiet:$Quiet
+    $reuseTxt = if ($reuseGuid) { 'se reutilizara el plan existente (sin duplicar)' } else { 'se creara una sola vez (duplicando el integrado)' }
+    Write-DWLog "Plan activo: '$activeName'" -Level INFO -Quiet:$Quiet
+    Write-DWLog "Se propondria activar 'Alto rendimiento' ($reuseTxt)." -Level DRY -Quiet:$Quiet
     Write-DWLog "Nota: en bateria puede consumir mas; es reversible al instante." -Level INFO -Quiet:$Quiet
     Add-Result '3' 'Plan de energia' 'cambio' "Activo: $activeName" 'Activar Alto rendimiento' 'Si (vuelve al plan anterior)' 'Mejor rendimiento enchufado. En bateria consume mas (reversible).'
-    $changes.Add([PSCustomObject]@{ key='power-highperf'; needsAdmin=$true; oldGuid=$activeGuid }) | Out-Null
+    $changes.Add([PSCustomObject]@{ key='power-highperf'; needsAdmin=$true; oldGuid=$activeGuid; reuseGuid=$reuseGuid }) | Out-Null
 }
 
 # =====================================================================
@@ -225,15 +235,20 @@ if ($Apply) {
                 }
                 'power-highperf' {
                     try {
-                        $targetGuid = $HIGHPERF
-                        if (-not $highPerfExists) {
+                        # Reutiliza el plan existente; solo duplica si NO existe ninguno.
+                        $targetGuid = $c.reuseGuid
+                        if (-not $targetGuid) {
                             $dupRaw = (powercfg -duplicatescheme $HIGHPERF) 2>$null | Out-String
-                            $newGuid = ([regex]::Match($dupRaw, '([0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})')).Value
-                            if ($newGuid) { $targetGuid = $newGuid }
+                            $targetGuid = ([regex]::Match($dupRaw, '([0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})')).Value
                         }
-                        $session.Entries.Add([PSCustomObject]@{ kind='powerplan'; oldGuid=$c.oldGuid }) | Out-Null
-                        powercfg /setactive $targetGuid 2>$null | Out-Null
-                        Write-DWLog "Plan de energia: Alto rendimiento activado" -Level OK
+                        if ($targetGuid) {
+                            $session.Entries.Add([PSCustomObject]@{ kind='powerplan'; oldGuid=$c.oldGuid }) | Out-Null
+                            powercfg /setactive $targetGuid 2>$null | Out-Null
+                            $how = if ($c.reuseGuid) { 'reutilizado' } else { 'creado una vez' }
+                            Write-DWLog "Plan de energia: alto rendimiento activado ($how)" -Level OK
+                        } else {
+                            Write-DWLog "No se pudo determinar el plan de alto rendimiento." -Level WARN
+                        }
                     } catch { Write-DWLog "Error en plan de energia: $($_.Exception.Message)" -Level ERROR }
                 }
             }

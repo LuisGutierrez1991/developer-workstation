@@ -146,36 +146,45 @@ function Assert-DWWindows {
 }
 
 # ---------------------------------------------------------------------
-# Dry-run / confirmacion (el corazon del modelo de seguridad)
-# ---------------------------------------------------------------------
-#
-# Modelo: los scripts que cambian algo reciben un switch -Apply.
-#   - Sin -Apply  => modo PREVIEW: solo se describe lo que se haria.
-#   - Con  -Apply => se ejecuta el cambio real (tras respaldo + log).
-#
-# Esta funcion centraliza ese patron para que todos los scripts se
-# comporten igual.
+# Herramientas de linea de comandos (helper compartido)
 # ---------------------------------------------------------------------
 
-# Decide si se debe aplicar un cambio. Devuelve $true solo si -Apply.
-# En modo preview imprime "[DRY] (simulado) <descripcion>" y devuelve $false.
-function Invoke-DWChange {
+# Busca una herramienta y lee su version sin colgarse nunca.
+# Siempre pasa argumentos explicitos para no abrir consolas interactivas
+# (ej. 'node' sin args abre el REPL).
+# Devuelve: Name, Found (bool), Version (string), Path (string).
+function Get-DWToolInfo {
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory)][string]$Description,  # que se va a cambiar
-        [Parameter(Mandatory)][bool]$Apply,          # viene del switch -Apply del script
-        [scriptblock]$Action                          # codigo que aplica el cambio real
+        [Parameter(Mandatory)][string]$Exe,
+        [string[]]$VersionArgs = @('--version')
     )
-
-    if (-not $Apply) {
-        Write-DWLog "(simulado) $Description" -Level DRY
-        return $false
+    $cmd = Get-Command $Exe -ErrorAction SilentlyContinue
+    if (-not $cmd) {
+        return [PSCustomObject]@{ Name = $Exe; Found = $false; Version = ''; Path = '' }
     }
+    $ver = ''
+    try {
+        $out = & $Exe @VersionArgs 2>$null
+        if ($out) { $ver = (($out | Out-String).Trim() -replace "\r?\n", ' ') }
+    } catch { }
+    return [PSCustomObject]@{ Name = $Exe; Found = $true; Version = $ver; Path = $cmd.Source }
+}
 
-    Write-DWLog "Aplicando: $Description" -Level STEP
-    if ($Action) { & $Action }
-    Write-DWLog "Hecho: $Description" -Level OK
-    return $true
+# ---------------------------------------------------------------------
+# Plan de energia: idempotencia (regresion de BUG-001)
+# ---------------------------------------------------------------------
+
+# Devuelve $true si el nombre del plan de energia activo corresponde a un plan
+# de "alto rendimiento". Se compara por NOMBRE (no por GUID), porque el plan
+# puede haberse creado por duplicacion y tener un GUID distinto al canonico.
+# Esta es la pieza clave que evita re-aplicar/re-duplicar en cada corrida.
+function Get-DWIsHighPerf {
+    [CmdletBinding()]
+    param([string]$ActivePlanName)
+    if (-not $ActivePlanName) { return $false }
+    $highPerf = @('Alto rendimiento', 'High performance', 'Maximum performance', 'Mejor rendimiento')
+    return ($highPerf -contains $ActivePlanName.Trim())
 }
 
 # Banner pequeno para encabezar la salida de un comando.
@@ -192,4 +201,4 @@ function Write-DWBanner {
 Export-ModuleMember -Function `
     Get-DWRoot, Get-DWPath, New-DWDirectory, Expand-DWVars, `
     Get-DWConfig, Write-DWLog, Test-DWAdmin, Assert-DWWindows, `
-    Invoke-DWChange, Write-DWBanner
+    Get-DWToolInfo, Get-DWIsHighPerf, Write-DWBanner

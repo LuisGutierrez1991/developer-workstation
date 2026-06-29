@@ -27,7 +27,6 @@ $ErrorActionPreference = 'Stop'
 
 $LibDir = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'lib'
 Import-Module (Join-Path $LibDir 'DW.Common.psm1') -Force
-Import-Module (Join-Path $LibDir 'DW.Backup.psm1') -Force
 
 Assert-DWWindows
 Write-DWBanner 'dw doctor  -  Developer Doctor (solo lectura)'
@@ -61,32 +60,21 @@ function Add-Check {
     Write-DWLog ("{0}: {1}" -f $Name, $Detail) -Level (Get-DWLevel $Status) -Quiet:$Quiet
 }
 
-# Busca una herramienta y lee su version sin colgarse (args explicitos).
-function Get-Tool {
-    param([string]$Exe, [string[]]$VerArgs = @('--version'))
-    $c = Get-Command $Exe -ErrorAction SilentlyContinue
-    if (-not $c) { return [PSCustomObject]@{ Found=$false; Version=''; Path='' } }
-    $v = ''
-    try {
-        $o = & $Exe @VerArgs 2>$null
-        if ($o) { $v = (($o | Out-String).Trim() -replace "\r?\n", ' ') }
-    } catch { }
-    return [PSCustomObject]@{ Found=$true; Version=$v; Path=$c.Source }
-}
+# Nota: para leer versiones de herramientas se usa Get-DWToolInfo (libreria comun).
 
 # =====================================================================
 # 1. Node / npm / pnpm
 # =====================================================================
 Write-DWBanner '1. Node / npm / pnpm'
-$node = Get-Tool node
+$node = Get-DWToolInfo node
 if ($node.Found) { Add-Check '1a' 'Runtime' 'Node.js' 'OK' $node.Version 10 }
 else { Add-Check '1a' 'Runtime' 'Node.js' 'ERROR' 'no instalado' 10 -Reco 'Instala Node.js LTS.' }
 
-$npm = Get-Tool npm
+$npm = Get-DWToolInfo npm
 if ($npm.Found) { Add-Check '1b' 'Runtime' 'npm' 'OK' $npm.Version 5 }
 else { Add-Check '1b' 'Runtime' 'npm' 'ERROR' 'no instalado' 5 -Reco 'npm viene con Node.js.' }
 
-$pnpm = Get-Tool pnpm
+$pnpm = Get-DWToolInfo pnpm
 if ($pnpm.Found) { Add-Check '1c' 'Runtime' 'pnpm' 'OK' $pnpm.Version 5 }
 else { Add-Check '1c' 'Runtime' 'pnpm' 'WARN' 'no encontrado' 5 -Reco 'Recomendado: corepack enable  (o npm i -g pnpm).' }
 
@@ -94,11 +82,11 @@ else { Add-Check '1c' 'Runtime' 'pnpm' 'WARN' 'no encontrado' 5 -Reco 'Recomenda
 # 2. Git / GitHub CLI
 # =====================================================================
 Write-DWBanner '2. Git / GitHub CLI'
-$git = Get-Tool git
+$git = Get-DWToolInfo git
 if ($git.Found) { Add-Check '2a' 'Control de versiones' 'Git' 'OK' $git.Version 10 }
 else { Add-Check '2a' 'Control de versiones' 'Git' 'ERROR' 'no instalado' 10 -Reco 'Instala Git para Windows.' }
 
-$gh = Get-Tool gh
+$gh = Get-DWToolInfo gh
 if ($gh.Found) { Add-Check '2b' 'Control de versiones' 'GitHub CLI' 'OK' $gh.Version 3 }
 else { Add-Check '2b' 'Control de versiones' 'GitHub CLI' 'WARN' 'no encontrado' 3 -Reco 'Opcional: util para PRs/issues desde la terminal.' }
 
@@ -106,7 +94,7 @@ else { Add-Check '2b' 'Control de versiones' 'GitHub CLI' 'WARN' 'no encontrado'
 # 3. VS Code + extensiones recomendadas
 # =====================================================================
 Write-DWBanner '3. VS Code + extensiones'
-$code = Get-Tool code @('--version')
+$code = Get-DWToolInfo code @('--version')
 if ($code.Found) {
     $verLine = ($code.Version -split ' ')[0]
     Add-Check '3a' 'Editor' 'VS Code' 'OK' $verLine 8
@@ -135,7 +123,7 @@ if ($code.Found) {
 # 4. Claude Code
 # =====================================================================
 Write-DWBanner '4. Claude Code'
-$claude = Get-Tool claude @('--version')
+$claude = Get-DWToolInfo claude @('--version')
 if ($claude.Found) { Add-Check '4' 'IA' 'Claude Code' 'OK' $claude.Version 8 }
 else { Add-Check '4' 'IA' 'Claude Code' 'WARN' 'no encontrado' 8 -Reco 'Instala Claude Code si lo usaras.' }
 
@@ -161,7 +149,7 @@ if ($claude.Found) {
 # 6. Docker (sin cambiar nada)
 # =====================================================================
 Write-DWBanner '6. Docker (solo lectura)'
-$docker = Get-Tool docker
+$docker = Get-DWToolInfo docker
 if ($docker.Found) {
     $svcTxt = 'desconocido'
     try {
@@ -202,7 +190,7 @@ $optClis = @(
     @{ Id='11'; Name='Prisma CLI';   Exe='prisma' }
 )
 foreach ($o in $optClis) {
-    $t = Get-Tool $o.Exe
+    $t = Get-DWToolInfo $o.Exe
     if ($t.Found) {
         Add-Check $o.Id 'Stack (opcional)' $o.Name 'OK' $t.Version 0
     } else {
