@@ -53,6 +53,9 @@ param(
     # Flag para 'clean'
     [switch]$Project,
 
+    # Flag para 'status' (salida JSON aditiva)
+    [switch]$Json,
+
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$Rest
 )
@@ -130,63 +133,116 @@ function Invoke-DWAudit {
 }
 
 function Invoke-DWStatus {
-    Write-DWBanner 'dw status  (solo lectura)'
+    param([switch]$Json)
     $cfg = Get-DWConfig
 
-    # --- Disco del sistema ---
+    # =================================================================
+    # 1) Recolectar datos UNA sola vez (compartido por ambas salidas)
+    # =================================================================
+
+    # Disco
+    $disk = [ordered]@{ drive = $null }
     try {
         $sys = ($env:SystemDrive).TrimEnd(':')
         $vol = Get-Volume -DriveLetter $sys -ErrorAction Stop
         $freeGB = [math]::Round($vol.SizeRemaining/1GB, 1)
         $sizeGB = [math]::Round($vol.Size/1GB, 1)
-        $minGB  = $cfg.thresholds.minFreeDiskGB
-        $level  = if ($freeGB -lt $minGB) { 'WARN' } else { 'OK' }
-        Write-DWLog "Disco $($sys): $freeGB GB libres de $sizeGB GB (minimo deseado: $minGB GB)" -Level $level
-    } catch {
-        Write-DWLog "Disco: no disponible ($($_.Exception.Message))" -Level WARN
-    }
+        $minGB  = [double]$cfg.thresholds.minFreeDiskGB
+        $disk = [ordered]@{
+            drive = $sys; freeGB = $freeGB; sizeGB = $sizeGB; minFreeGB = $minGB
+            status = if ($freeGB -lt $minGB) { 'WARN' } else { 'OK' }
+        }
+    } catch { $disk = [ordered]@{ drive = $null; error = "$($_.Exception.Message)" } }
 
-    # --- Bateria ---
+    # Bateria
+    $battery = [ordered]@{ present = $false }
     try {
         $bat = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue
         if ($bat) {
-            $pct  = $bat.EstimatedChargeRemaining
-            $low  = $cfg.thresholds.lowBatteryPct
-            $lvl  = if ($pct -lt $low) { 'WARN' } else { 'OK' }
-            $plug = if ($bat.BatteryStatus -eq 2) { 'enchufado' } else { 'con bateria' }
-            Write-DWLog "Bateria: $pct% ($plug)" -Level $lvl
-        } else {
-            Write-DWLog "Bateria: no detectada" -Level INFO
+            $pct = [int]$bat.EstimatedChargeRemaining
+            $low = [int]$cfg.thresholds.lowBatteryPct
+            $battery = [ordered]@{
+                present = $true; percent = $pct; pluggedIn = ($bat.BatteryStatus -eq 2)
+                status = if ($pct -lt $low) { 'WARN' } else { 'OK' }
+            }
         }
-    } catch {
-        Write-DWLog "Bateria: no disponible" -Level INFO
-    }
+    } catch { $battery = [ordered]@{ present = $false } }
 
-    # --- Docker Desktop (servicio) ---
+    # Docker (instalado + estado del servicio; NO lo inicia ni lo toca)
+    $docker = [ordered]@{ installed = [bool](Get-Command docker -ErrorAction SilentlyContinue); service = 'not-found' }
     try {
         $svc = Get-Service -Name 'com.docker.service' -ErrorAction SilentlyContinue
-        if ($svc) {
-            $lvl = if ($svc.Status -eq 'Running') { 'OK' } else { 'INFO' }
-            Write-DWLog "Docker Desktop (servicio): $($svc.Status)" -Level $lvl
-        } else {
-            Write-DWLog "Docker Desktop: servicio no encontrado" -Level INFO
-        }
+        if ($svc) { $docker.service = "$($svc.Status)" }
     } catch { }
 
-    # --- Herramientas clave (presencia) ---
-    $tools = 'node','git','pnpm','code'
-    $present = @()
-    foreach ($t in $tools) {
-        if (Get-Command $t -ErrorAction SilentlyContinue) { $present += $t }
+    # Herramientas clave (presencia)
+    $toolNames = 'node','git','pnpm','code'
+    $present = @($toolNames | Where-Object { Get-Command $_ -ErrorAction SilentlyContinue })
+
+    # Proyecto
+    $repo = Expand-DWVars $cfg.project.repoPath
+    $project = [ordered]@{ name = $cfg.project.name; repoPath = $repo; exists = (Test-Path $repo) }
+
+    # Reportes generados (ultima modificacion)
+    function Get-DWReportInfo { param([string]$Rel)
+        $p = Get-DWPath $Rel
+        if (Test-Path $p) { return [ordered]@{ exists = $true; modified = (Get-Item $p).LastWriteTime.ToString('s') } }
+        return [ordered]@{ exists = $false; modified = $null }
+    }
+    $reports = [ordered]@{
+        doctor      = Get-DWReportInfo 'docs/DEV_ENVIRONMENT_REPORT.md'
+        maintenance = Get-DWReportInfo 'docs/MAINTENANCE_REPORT.md'
+        audit       = Get-DWReportInfo 'docs/AUDIT_REPORT.md'
+        optimize    = Get-DWReportInfo 'docs/OPTIMIZATION_PLAN.md'
+        launcher    = Get-DWReportInfo 'docs/LAUNCHER_GUIDE.md'
+    }
+
+    # =================================================================
+    # 2) Salida JSON (ADITIVA): solo JSON limpio a stdout, sin banner/logs
+    # =================================================================
+    if ($Json) {
+        $obj = [ordered]@{
+            schemaVersion = 1
+            generatedAt   = (Get-Date).ToString('s')
+            computer      = $env:COMPUTERNAME
+            user          = $env:USERNAME
+            disk          = $disk
+            battery       = $battery
+            docker        = $docker
+            tools         = $present
+            project       = $project
+            reports       = $reports
+        }
+        $obj | ConvertTo-Json -Depth 6
+        return
+    }
+
+    # =================================================================
+    # 3) Salida humana (comportamiento ACTUAL, sin cambios visibles)
+    # =================================================================
+    Write-DWBanner 'dw status  (solo lectura)'
+    if ($disk.drive) {
+        Write-DWLog "Disco $($disk.drive): $($disk.freeGB) GB libres de $($disk.sizeGB) GB (minimo deseado: $($disk.minFreeGB) GB)" -Level $disk.status
+    } else {
+        Write-DWLog "Disco: no disponible" -Level WARN
+    }
+    if ($battery.present) {
+        $plug = if ($battery.pluggedIn) { 'enchufado' } else { 'con bateria' }
+        Write-DWLog "Bateria: $($battery.percent)% ($plug)" -Level $battery.status
+    } else {
+        Write-DWLog "Bateria: no detectada" -Level INFO
+    }
+    if ($docker.service -ne 'not-found') {
+        $lvl = if ($docker.service -eq 'Running') { 'OK' } else { 'INFO' }
+        Write-DWLog "Docker Desktop (servicio): $($docker.service)" -Level $lvl
+    } else {
+        Write-DWLog "Docker Desktop: servicio no encontrado" -Level INFO
     }
     Write-DWLog "Herramientas presentes: $($present -join ', ')" -Level INFO
-
-    # --- Proyecto ---
-    $repo = Expand-DWVars $cfg.project.repoPath
-    if (Test-Path $repo) {
-        Write-DWLog "Repo '$($cfg.project.name)': encontrado en $repo" -Level OK
+    if ($project.exists) {
+        Write-DWLog "Repo '$($project.name)': encontrado en $($project.repoPath)" -Level OK
     } else {
-        Write-DWLog "Repo '$($cfg.project.name)': NO encontrado en $repo (revisa config)" -Level WARN
+        Write-DWLog "Repo '$($project.name)': NO encontrado en $($project.repoPath) (revisa config)" -Level WARN
     }
 }
 
@@ -226,7 +282,11 @@ function Invoke-DWRestore {
 switch ($Command.ToLower()) {
     'help'     { Invoke-DWHelp }
     'audit'    { Invoke-DWAudit }
-    'status'   { Invoke-DWStatus }
+    'status'   {
+        # Acepta -Json o la forma --json (que cae en $Rest).
+        $jsonFlag = $Json -or ($Rest -contains '--json') -or ($Rest -contains '--Json')
+        Invoke-DWStatus -Json:$jsonFlag
+    }
     'doctor'   { Invoke-DWDoctor }
     'backup'   { Invoke-DWBackupList }
     'restore'  { Invoke-DWRestore }

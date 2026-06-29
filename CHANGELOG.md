@@ -4,6 +4,19 @@ Formato basado en cambios legibles por humanos. Fechas en `YYYY-MM-DD`.
 
 ---
 
+## [Unreleased]
+
+### Añadido (aditivo, no rompe nada)
+- **`dw status --json`** — emite el estado del equipo como JSON limpio
+  (`schemaVersion: 1`) para integraciones. `dw status` (sin flag) sigue
+  funcionando exactamente igual. Pensado como backend del Dashboard de la app
+  de escritorio.
+- **`desktop/`** — *spike* de **Developer Workstation Desktop** (Tauri + React +
+  TypeScript): app mínima que ejecuta `dw status --json` y muestra el resultado.
+  Solo lectura; no incluye acciones `-Apply`. Requiere Rust para compilar.
+
+---
+
 ## [v1.1] — 2026-06-29
 
 Versión de **calidad y estabilidad**. Sin funciones nuevas: resuelve todos los
