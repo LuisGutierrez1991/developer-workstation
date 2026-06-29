@@ -1,120 +1,83 @@
-import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { useCallback, useEffect, useState } from "react";
 import "./App.css";
+import type { DwStatus, SectionId } from "./types";
+import { getStatus } from "./api";
+import { Sidebar } from "./components/Sidebar";
+import { Dashboard } from "./views/Dashboard";
+import { Status } from "./views/Status";
+import { Doctor } from "./views/Doctor";
+import { Reports } from "./views/Reports";
+import { Settings } from "./views/Settings";
 
-// Contrato con `dw status --json` (schemaVersion 1).
-type DwStatus = {
-  schemaVersion: number;
-  generatedAt: string;
-  computer: string;
-  user: string;
-  disk: { drive: string; freeGB: number; sizeGB: number; minFreeGB: number; status: string };
-  battery: { present: boolean; percent?: number; pluggedIn?: boolean; status?: string };
-  docker: { installed: boolean; service: string };
-  tools: string[];
-  project: { name: string; repoPath: string; exists: boolean };
-  reports: Record<string, { exists: boolean; modified: string | null }>;
+const TITLES: Record<SectionId, string> = {
+  dashboard: "Dashboard",
+  doctor: "Doctor",
+  status: "Status",
+  reports: "Reports",
+  settings: "Settings",
 };
 
-function StatCard(props: { label: string; value: string; tone?: string }) {
-  return (
-    <div className={`card ${props.tone ?? ""}`}>
-      <div className="card-label">{props.label}</div>
-      <div className="card-value">{props.value}</div>
-    </div>
-  );
-}
-
 function App() {
-  const [raw, setRaw] = useState("");
+  const [section, setSection] = useState<SectionId>("dashboard");
   const [status, setStatus] = useState<DwStatus | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState(false);
 
-  async function load() {
+  const refresh = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
-      const out = await invoke<string>("run_dw_status_json");
-      setRaw(out);
-      setStatus(JSON.parse(out) as DwStatus);
+      setStatus(await getStatus());
     } catch (e) {
       setError(String(e));
-      setStatus(null);
-      setRaw("");
     } finally {
       setLoading(false);
     }
-  }
-
-  useEffect(() => {
-    void load();
   }, []);
 
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const needsStatus = section === "dashboard" || section === "status" || section === "doctor" || section === "reports";
+
   return (
-    <main className="app">
-      <header className="topbar">
-        <div>
-          <h1>Developer Workstation Desktop</h1>
-          <span className="subtitle">spike · solo lectura · backend: dw.ps1 status --json</span>
-        </div>
-        <button className="run-btn" onClick={() => void load()} disabled={loading}>
-          {loading ? "Ejecutando…" : "Run dw status --json"}
-        </button>
-      </header>
+    <div className="layout">
+      <Sidebar active={section} onSelect={setSection} />
 
-      {error && (
-        <div className="error">
-          <strong>Error:</strong> {error}
-          <div className="hint">
-            ¿Existe <code>C:\Dev\developer-workstation\dw.ps1</code>? Este spike apunta a ese clon.
+      <div className="main">
+        <header className="header">
+          <h1>{TITLES[section]}</h1>
+          <div className="header-actions">
+            {status && <span className="muted">{status.computer}</span>}
+            <button className="ghost-btn" onClick={() => void refresh()} disabled={loading}>
+              {loading ? "Actualizando…" : "↻ Refrescar"}
+            </button>
           </div>
-        </div>
-      )}
+        </header>
 
-      {status && (
-        <>
-          <section className="cards">
-            <StatCard
-              label="Disco"
-              value={`${status.disk.freeGB} / ${status.disk.sizeGB} GB`}
-              tone={status.disk.status === "OK" ? "ok" : "warn"}
-            />
-            <StatCard
-              label="Bateria"
-              value={
-                status.battery.present
-                  ? `${status.battery.percent}% ${status.battery.pluggedIn ? "(enchufado)" : "(bateria)"}`
-                  : "no detectada"
-              }
-              tone={status.battery.status === "WARN" ? "warn" : "ok"}
-            />
-            <StatCard
-              label="Docker"
-              value={status.docker.installed ? status.docker.service : "no instalado"}
-            />
-            <StatCard
-              label={`Repo · ${status.project.name}`}
-              value={status.project.exists ? "encontrado" : "no encontrado"}
-              tone={status.project.exists ? "ok" : "warn"}
-            />
-            <StatCard label="Herramientas" value={status.tools.join(", ") || "—"} />
-            <StatCard
-              label="Ultimo doctor"
-              value={status.reports.doctor?.modified?.replace("T", " ") ?? "—"}
-            />
-          </section>
-
-          <section className="json-block">
-            <div className="json-head">
-              <span>Salida cruda (schemaVersion {status.schemaVersion})</span>
-              <span className="muted">{status.computer} · {status.generatedAt.replace("T", " ")}</span>
+        <div className="content">
+          {error && (
+            <div className="error">
+              <strong>No se pudo leer el estado.</strong> {error}
+              <div className="hint">
+                Verifica que exista <code>C:\Dev\developer-workstation\dw.ps1</code>.
+              </div>
             </div>
-            <pre>{raw}</pre>
-          </section>
-        </>
-      )}
-    </main>
+          )}
+
+          {needsStatus && !status && !error && (
+            <div className="muted">Cargando estado del sistema…</div>
+          )}
+
+          {section === "dashboard" && status && <Dashboard status={status} />}
+          {section === "status" && status && <Status status={status} />}
+          {section === "doctor" && status && <Doctor status={status} />}
+          {section === "reports" && status && <Reports status={status} />}
+          {section === "settings" && <Settings />}
+        </div>
+      </div>
+    </div>
   );
 }
 

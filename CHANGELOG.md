@@ -8,12 +8,16 @@ Formato basado en cambios legibles por humanos. Fechas en `YYYY-MM-DD`.
 
 ### Añadido (aditivo, no rompe nada)
 - **`dw status --json`** — emite el estado del equipo como JSON limpio
-  (`schemaVersion: 1`) para integraciones. `dw status` (sin flag) sigue
-  funcionando exactamente igual. Pensado como backend del Dashboard de la app
-  de escritorio.
-- **`desktop/`** — *spike* de **Developer Workstation Desktop** (Tauri + React +
-  TypeScript): app mínima que ejecuta `dw status --json` y muestra el resultado.
-  Solo lectura; no incluye acciones `-Apply`. Requiere Rust para compilar.
+  (`schemaVersion: 2`) para integraciones. Incluye `overall` (estado general),
+  `score` (leído del último reporte de Doctor), `ram`, además de disco, batería,
+  Docker, herramientas, proyecto y timestamps de reportes. `dw status` (sin flag)
+  sigue funcionando exactamente igual.
+- **`desktop/`** — **Developer Workstation Desktop (MVP)** (Tauri + React + TS):
+  app de escritorio **solo lectura** con sidebar (Dashboard, Doctor, Status,
+  Reports, Settings). El Dashboard muestra Developer Score, disco, RAM, batería,
+  Docker, repo, último Doctor, última limpieza y estado general — todo desde
+  `dw status --json`. Doctor/Reports renderizan los `.md` de `docs/`. **Sin**
+  acciones `-Apply`/optimize/defender/restore. Requiere Rust para compilar.
 
 ---
 

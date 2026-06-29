@@ -168,6 +168,20 @@ function Invoke-DWStatus {
         }
     } catch { $battery = [ordered]@{ present = $false } }
 
+    # RAM
+    $ram = [ordered]@{ present = $false }
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+        $totalGB = [math]::Round($os.TotalVisibleMemorySize/1MB, 1)   # KB -> GB
+        $freeGB  = [math]::Round($os.FreePhysicalMemory/1MB, 1)
+        $usedGB  = [math]::Round($totalGB - $freeGB, 1)
+        $usedPct = if ($totalGB -gt 0) { [int][math]::Round(($usedGB/$totalGB)*100) } else { 0 }
+        $ram = [ordered]@{
+            present = $true; totalGB = $totalGB; freeGB = $freeGB; usedGB = $usedGB
+            usedPct = $usedPct; status = if ($usedPct -ge 90) { 'WARN' } else { 'OK' }
+        }
+    } catch { $ram = [ordered]@{ present = $false } }
+
     # Docker (instalado + estado del servicio; NO lo inicia ni lo toca)
     $docker = [ordered]@{ installed = [bool](Get-Command docker -ErrorAction SilentlyContinue); service = 'not-found' }
     try {
@@ -197,16 +211,57 @@ function Invoke-DWStatus {
         launcher    = Get-DWReportInfo 'docs/LAUNCHER_GUIDE.md'
     }
 
+    # Developer Score (del ULTIMO reporte de doctor, si existe; status NO re-ejecuta doctor)
+    $score = [ordered]@{ available = $false }
+    $docRep = Get-DWPath 'docs/DEV_ENVIRONMENT_REPORT.md'
+    if (Test-Path $docRep) {
+        try {
+            $txt = Get-Content $docRep -Raw
+            $m = [regex]::Match($txt, 'Developer Score:\s*(\d+)\s*/\s*(\d+)')
+            if ($m.Success) {
+                $okM   = [regex]::Match($txt, '(?m)^- OK:\s*(\d+)')
+                $warnM = [regex]::Match($txt, '(?m)^- WARNING:\s*(\d+)')
+                $errM  = [regex]::Match($txt, '(?m)^- ERROR:\s*(\d+)')
+                $score = [ordered]@{
+                    available      = $true
+                    value          = [int]$m.Groups[1].Value
+                    max            = [int]$m.Groups[2].Value
+                    ok             = if ($okM.Success)   { [int]$okM.Groups[1].Value }   else { $null }
+                    warn           = if ($warnM.Success) { [int]$warnM.Groups[1].Value } else { $null }
+                    error          = if ($errM.Success)  { [int]$errM.Groups[1].Value }  else { $null }
+                    reportModified = (Get-Item $docRep).LastWriteTime.ToString('s')
+                }
+            }
+        } catch { }
+    }
+
+    # Estado general (derivado de las senales disponibles)
+    $signals = New-Object System.Collections.Generic.List[string]
+    if ($disk.drive)      { $signals.Add($disk.status) }
+    if ($ram.present)     { $signals.Add($ram.status) }
+    if ($battery.present) { $signals.Add($battery.status) }
+    if (-not $project.exists) { $signals.Add('WARN') }
+    if ($score.available) {
+        $sScore = if ($score.value -ge 85) { 'OK' } elseif ($score.value -ge 60) { 'WARN' } else { 'ERROR' }
+        $signals.Add($sScore)
+    }
+    $overallStatus = if ($signals -contains 'ERROR') { 'ERROR' } elseif ($signals -contains 'WARN') { 'WARN' } else { 'OK' }
+    $overallLabel  = switch ($overallStatus) { 'OK' { 'Saludable' } 'WARN' { 'Atencion' } 'ERROR' { 'Problemas' } }
+    $overall = [ordered]@{ status = $overallStatus; label = $overallLabel }
+
     # =================================================================
     # 2) Salida JSON (ADITIVA): solo JSON limpio a stdout, sin banner/logs
     # =================================================================
     if ($Json) {
         $obj = [ordered]@{
-            schemaVersion = 1
+            schemaVersion = 2
             generatedAt   = (Get-Date).ToString('s')
             computer      = $env:COMPUTERNAME
             user          = $env:USERNAME
+            overall       = $overall
+            score         = $score
             disk          = $disk
+            ram           = $ram
             battery       = $battery
             docker        = $docker
             tools         = $present

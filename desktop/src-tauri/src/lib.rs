@@ -1,15 +1,15 @@
-// Developer Workstation Desktop — spike
-// Ejecuta el backend existente (dw.ps1) y devuelve la salida.
-// NOTA: este spike SOLO usa el comando de SOLO LECTURA `dw status --json`.
-// No hay acciones -Apply ni nada que modifique el sistema.
+// Developer Workstation Desktop — MVP (solo lectura)
+// La app es una cascara visual: ejecuta el backend existente (dw.ps1) y lee
+// reportes/config. NO reimplementa logica. NO hay acciones -Apply.
 
 use std::process::Command;
 
-// Ruta al clon existente del backend (decision del spike: apuntar al clon).
-// En fases siguientes esto vendra de un setting configurable (workstationPath).
+// Decision del MVP: apuntar al clon existente del backend.
+// En una fase siguiente esto vendra de un setting configurable (workstationPath).
+const DW_ROOT: &str = r"C:\Dev\developer-workstation";
 const DW_SCRIPT: &str = r"C:\Dev\developer-workstation\dw.ps1";
 
-/// Ejecuta `dw status --json` y devuelve el JSON (string) o un error.
+/// Ejecuta `dw status --json` (SOLO LECTURA) y devuelve el JSON.
 #[tauri::command]
 fn run_dw_status_json() -> Result<String, String> {
     let mut cmd = Command::new("powershell");
@@ -24,7 +24,6 @@ fn run_dw_status_json() -> Result<String, String> {
         "--json",
     ]);
 
-    // En Windows, evita que parpadee una consola al lanzar PowerShell.
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -44,11 +43,36 @@ fn run_dw_status_json() -> Result<String, String> {
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
 }
 
+/// Lee un archivo de SOLO LECTURA bajo el repo (solo docs/ o config/).
+/// Con proteccion contra path traversal.
+#[tauri::command]
+fn read_dw_file(rel: String) -> Result<String, String> {
+    let norm = rel.replace('\\', "/");
+    if norm.contains("..") || norm.contains(':') || norm.starts_with('/') {
+        return Err("Ruta no permitida".into());
+    }
+    if !(norm.starts_with("docs/") || norm.starts_with("config/")) {
+        return Err("Solo se permiten archivos en docs/ o config/".into());
+    }
+    let path = std::path::Path::new(DW_ROOT).join(&norm);
+    std::fs::read_to_string(&path).map_err(|e| format!("No se pudo leer {}: {e}", path.display()))
+}
+
+/// Devuelve la ruta del backend que usa la app (para Settings).
+#[tauri::command]
+fn dw_root() -> String {
+    DW_ROOT.to_string()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![run_dw_status_json])
+        .invoke_handler(tauri::generate_handler![
+            run_dw_status_json,
+            read_dw_file,
+            dw_root
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
