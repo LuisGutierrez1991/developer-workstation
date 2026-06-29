@@ -26,17 +26,17 @@
 $ErrorActionPreference = 'Stop'
 
 # ---------------------------------------------------------------------
-# Rutas: el reporte siempre se guarda en ..\docs\AUDIT_REPORT.md
-# relativo a la carpeta del script, sin importar desde donde se ejecute.
+# Libreria comun (logging, rutas robustas, lectura de herramientas).
 # ---------------------------------------------------------------------
-$ScriptDir   = Split-Path -Parent $MyInvocation.MyCommand.Path
-$ProjectRoot = Split-Path -Parent $ScriptDir
-$DocsDir     = Join-Path $ProjectRoot 'docs'
-$ReportPath  = Join-Path $DocsDir 'AUDIT_REPORT.md'
+$LibDir = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'lib'
+Import-Module (Join-Path $LibDir 'DW.Common.psm1') -Force
 
-if (-not (Test-Path $DocsDir)) {
-    New-Item -ItemType Directory -Path $DocsDir -Force | Out-Null
-}
+Assert-DWWindows
+
+# El reporte se guarda SIEMPRE en docs/AUDIT_REPORT.md (ruta correcta via
+# libreria, sin importar desde donde se ejecute ni la carpeta del script).
+$ReportPath = Get-DWPath 'docs/AUDIT_REPORT.md'
+New-DWDirectory (Get-DWPath 'docs') | Out-Null
 
 # Acumulador de lineas del reporte (Markdown).
 $Report = New-Object System.Collections.Generic.List[string]
@@ -57,26 +57,10 @@ function Safe {
     }
 }
 
-# Devuelve la ruta de un comando si existe en el PATH, o $null.
-function Get-CommandPath { param([string]$Name)
-    $c = Get-Command $Name -ErrorAction SilentlyContinue
-    if ($c) { return $c.Source } else { return $null }
-}
+# Nota: la deteccion de herramientas (ruta + version) usa Get-DWToolInfo de la
+# libreria comun, en vez de helpers locales duplicados.
 
-# Ejecuta una herramienta de linea de comandos y devuelve su salida en una linea.
-# Nota: el parametro NO se llama $Args porque ese es un nombre reservado de
-# PowerShell (variable automatica) y romperia el splatting.
-function Get-ToolVersion { param([string]$Exe, [string[]]$ArgList)
-    try {
-        $out = & $Exe @ArgList 2>$null
-        if ($LASTEXITCODE -eq 0 -or $out) {
-            return (($out | Out-String).Trim() -replace "\r?\n", ' ')
-        }
-    } catch { }
-    return $null
-}
-
-Write-Host "Auditando el sistema... (esto puede tardar unos segundos)" -ForegroundColor Cyan
+Write-DWLog "Auditando el sistema... (esto puede tardar unos segundos)" -Level STEP
 
 # =====================================================================
 # Encabezado
@@ -308,11 +292,10 @@ $tools = @(
 Add-Line '| Herramienta | Instalado | Version | Ruta |'
 Add-Line '|-------------|-----------|---------|------|'
 foreach ($t in $tools) {
-    $path = Get-CommandPath $t.Exe
-    if ($path) {
-        $ver = Get-ToolVersion $t.Exe $t.Args
-        if (-not $ver) { $ver = '(no se pudo leer)' }
-        Add-Line "| $($t.Name) | Si | $ver | $path |"
+    $info = Get-DWToolInfo $t.Exe $t.Args
+    if ($info.Found) {
+        $ver = if ($info.Version) { $info.Version } else { '(no se pudo leer)' }
+        Add-Line "| $($t.Name) | Si | $ver | $($info.Path) |"
     } else {
         Add-Line "| $($t.Name) | No | - | - |"
     }
@@ -323,13 +306,12 @@ foreach ($t in $tools) {
 # =====================================================================
 Add-Section '12. Visual Studio Code'
 Safe 'VS Code' {
-    $codePath = Get-CommandPath 'code'
-    if ($codePath) {
-        $ver = Get-ToolVersion 'code' @('--version')
+    $codeInfo = Get-DWToolInfo 'code' @('--version')
+    if ($codeInfo.Found) {
         Add-Line "- **Instalado (en PATH):** Si"
-        Add-Line "- **Ruta:** $codePath"
-        Add-Line "- **Version:** $ver"
-        $ext = Get-ToolVersion 'code' @('--list-extensions','--show-versions')
+        Add-Line "- **Ruta:** $($codeInfo.Path)"
+        Add-Line "- **Version:** $($codeInfo.Version)"
+        $ext = (Get-DWToolInfo 'code' @('--list-extensions','--show-versions')).Version
         if ($ext) {
             $count = ($ext -split ' ').Count
             Add-Line "- **Extensiones instaladas:** aprox. $count"
@@ -355,16 +337,15 @@ Safe 'VS Code' {
 # =====================================================================
 Add-Section '13. Claude Code'
 Safe 'Claude Code' {
-    $claudePath = Get-CommandPath 'claude'
-    if ($claudePath) {
-        $ver = Get-ToolVersion 'claude' @('--version')
-        if (-not $ver) { $ver = '(no se pudo leer la version)' }
+    $claudeInfo = Get-DWToolInfo 'claude' @('--version')
+    if ($claudeInfo.Found) {
+        $ver = if ($claudeInfo.Version) { $claudeInfo.Version } else { '(no se pudo leer la version)' }
         Add-Line "- **Instalado (en PATH):** Si"
-        Add-Line "- **Ruta:** $claudePath"
+        Add-Line "- **Ruta:** $($claudeInfo.Path)"
         Add-Line "- **Version:** $ver"
     } else {
         Add-Line '- **Instalado:** No detectado en el PATH.'
-        $npmGlobal = Get-ToolVersion 'npm' @('root','-g')
+        $npmGlobal = (Get-DWToolInfo 'npm' @('root','-g')).Version
         if ($npmGlobal -and (Test-Path (Join-Path $npmGlobal '@anthropic-ai/claude-code'))) {
             Add-Line "- Pero existe el paquete npm global en: $npmGlobal\@anthropic-ai\claude-code"
         }
@@ -376,12 +357,11 @@ Safe 'Claude Code' {
 # =====================================================================
 Add-Section '14. Docker'
 Safe 'Docker' {
-    $dockerPath = Get-CommandPath 'docker'
-    if ($dockerPath) {
-        $ver = Get-ToolVersion 'docker' @('--version')
+    $dockerInfo = Get-DWToolInfo 'docker'
+    if ($dockerInfo.Found) {
         Add-Line "- **Instalado:** Si"
-        Add-Line "- **Ruta:** $dockerPath"
-        Add-Line "- **Version:** $ver"
+        Add-Line "- **Ruta:** $($dockerInfo.Path)"
+        Add-Line "- **Version:** $($dockerInfo.Version)"
         # Estado del servicio sin lanzar nada
         $svc = Get-Service -Name 'com.docker.service' -ErrorAction SilentlyContinue
         if ($svc) { Add-Line "- **Servicio Docker Desktop:** $($svc.Status)" }
@@ -395,11 +375,11 @@ Safe 'Docker' {
 # =====================================================================
 Add-Section '15. WSL (Subsistema de Linux)'
 Safe 'WSL' {
-    $wslPath = Get-CommandPath 'wsl'
-    if (-not $wslPath) {
+    $wslCmd = Get-Command wsl -ErrorAction SilentlyContinue
+    if (-not $wslCmd) {
         Add-Line '- **Instalado:** No detectado.'
     } else {
-        Add-Line "- **Instalado:** Si ($wslPath)"
+        Add-Line "- **Instalado:** Si ($($wslCmd.Source))"
         # wsl.exe escribe en UTF-16; ajustamos la consola para leerlo bien.
         $prevEnc = [Console]::OutputEncoding
         try {
@@ -455,19 +435,14 @@ Safe 'Env dev' {
 Add-Line ''
 Add-Line '---'
 Add-Line ''
-Add-Line '_Fin del reporte. Generado automaticamente por `scripts/01-audit-system.ps1` (solo lectura)._'
+Add-Line '_Fin del reporte. Generado automaticamente por `scripts/audit/01-audit-system.ps1` (solo lectura)._'
 
 # =====================================================================
 # Guardar el reporte
 # =====================================================================
 try {
     $Report -join "`r`n" | Out-File -FilePath $ReportPath -Encoding utf8 -Force
-    Write-Host ""
-    Write-Host "Auditoria completada." -ForegroundColor Green
-    Write-Host "Reporte guardado en:" -ForegroundColor Green
-    Write-Host "  $ReportPath" -ForegroundColor Yellow
-    Write-Host ""
-    Write-Host "Abrelo con:  code `"$ReportPath`"   o   notepad `"$ReportPath`"" -ForegroundColor Cyan
+    Write-DWLog "Auditoria completada. Reporte: $ReportPath" -Level OK
 } catch {
-    Write-Host "ERROR al guardar el reporte: $($_.Exception.Message)" -ForegroundColor Red
+    Write-DWLog "ERROR al guardar el reporte: $($_.Exception.Message)" -Level ERROR
 }

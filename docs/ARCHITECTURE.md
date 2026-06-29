@@ -18,7 +18,7 @@ en torno a una regla:
 developer-workstation/
 ├─ dw.ps1                      # Punto de entrada: dw <comando>
 ├─ README.md                   # Presentación e inicio rápido
-├─ CHANGELOG.md                # Historial (pendiente)
+├─ CHANGELOG.md                # Historial de versiones
 ├─ .gitignore
 │
 ├─ config/
@@ -31,17 +31,17 @@ developer-workstation/
 │
 ├─ scripts/                    # Módulos de trabajo, agrupados por dominio
 │  ├─ audit/        01-audit-system.ps1
-│  ├─ optimize/     02-optimize-safe.ps1        (pendiente)
-│  ├─ security/     03-defender-exclusions.ps1  (pendiente)
-│  ├─ environment/  04-dev-environment-check.ps1(pendiente)
-│  ├─ launcher/     05-negocio-control-launcher.ps1 (pendiente)
-│  └─ maintenance/  06-clean-dev-cache.ps1       (pendiente)
+│  ├─ optimize/     02-optimize-safe.ps1
+│  ├─ security/     03-defender-exclusions.ps1
+│  ├─ environment/  04-dev-environment-check.ps1
+│  ├─ launcher/     05-negocio-control-launcher.ps1
+│  └─ maintenance/  06-clean-dev-cache.ps1
 │
-├─ tasks/                      # Automatización (tareas programadas) (pendiente)
+├─ tasks/                      # Automatización (tareas programadas) (futuro)
 ├─ backups/                    # Puntos de reversión (generado)
 ├─ logs/                       # Bitácoras (generado)
 ├─ docs/                       # Documentación + reportes
-└─ tests/                      # Pruebas básicas (pendiente)
+└─ tests/                      # Pruebas Pester (DW.Tests.ps1)
 ```
 
 ## Capas
@@ -93,5 +93,6 @@ dw restore -Id <id> -Apply  -> deshace ese cambio
 | dw.ps1 | ✅ |
 | docs (ARCHITECTURE/CONVENTIONS/SECURITY) | ✅ |
 | scripts/audit/01 | ✅ |
-| scripts 02–06 | ⏳ Pendientes |
-| tasks/ y tests/ | ⏳ Pendientes |
+| scripts 02–06 | ✅ (todos implementados en v1.0) |
+| tests/ (Pester) | ✅ (DW.Tests.ps1, desde v1.1) |
+| tasks/ | ⏳ Futuro (automatización programada) |
