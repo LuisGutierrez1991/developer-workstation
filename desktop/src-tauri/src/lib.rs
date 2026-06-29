@@ -7,7 +7,11 @@ use std::process::Command;
 // Decision del MVP: apuntar al clon existente del backend.
 // En una fase siguiente esto vendra de un setting configurable (workstationPath).
 const DW_ROOT: &str = r"C:\Dev\developer-workstation";
-const DW_SCRIPT: &str = r"C:\Dev\developer-workstation\dw.ps1";
+
+/// Ruta al script dw.ps1, derivada de DW_ROOT (evita duplicar la ruta).
+fn dw_script() -> String {
+    format!(r"{DW_ROOT}\dw.ps1")
+}
 
 /// Ejecuta `dw status --json` (SOLO LECTURA) y devuelve el JSON.
 #[tauri::command]
@@ -19,7 +23,7 @@ fn run_dw_status_json() -> Result<String, String> {
         "-ExecutionPolicy",
         "Bypass",
         "-File",
-        DW_SCRIPT,
+        &dw_script(),
         "status",
         "--json",
     ]);
@@ -67,7 +71,6 @@ fn dw_root() -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             run_dw_status_json,
             read_dw_file,
